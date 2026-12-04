@@ -143,6 +143,9 @@ class Order(models.Model):
         verbose_name='Адрес доставки'
     )
 
+    def __str__(self):
+        return f'{self.firstname} {self.lastname} {self.phone}'
+
     class Meta:
         verbose_name = 'Заказ'
         verbose_name_plural = 'Заказы'
