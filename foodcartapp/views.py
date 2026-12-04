@@ -1,8 +1,9 @@
 from django.http import JsonResponse
 from django.templatetags.static import static
+import json
 
 
-from .models import Product
+from .models import Product, Order, OrderItem
 
 
 def banners_list_api(request):
@@ -58,5 +59,28 @@ def product_list_api(request):
 
 
 def register_order(request):
-    # TODO это лишь заглушка
+    try:
+        order_data = json.loads(request.body)
+    except ValueError:
+        return JsonResponse({'error': 'bla, bla, bla'})
+    firstname = order_data['firstname']
+    lastname = order_data['lastname']
+    phone = order_data['phonenumber']
+    address = order_data['address']
+    order = Order.objects.create(
+        firstname=firstname,
+        lastname=lastname,
+        phone=phone,
+        address=address,
+    )
+    
+    products = order_data['products']
+    for product in products:
+        product_id = product['product']
+        quantity = product['quantity']
+        product_obj = Product.objects.get(id=product_id)
+        order_obj = OrderItem.objects.create(
+            order=order,
+            product=product_obj,
+            quantity=quantity)
     return JsonResponse({})

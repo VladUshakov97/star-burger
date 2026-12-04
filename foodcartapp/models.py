@@ -1,5 +1,6 @@
 from django.db import models
 from django.core.validators import MinValueValidator
+from phonenumber_field.modelfields import PhoneNumberField
 
 
 class Restaurant(models.Model):
@@ -121,3 +122,51 @@ class RestaurantMenuItem(models.Model):
 
     def __str__(self):
         return f"{self.restaurant.name} - {self.product.name}"
+
+
+class Order(models.Model):
+    phone = PhoneNumberField(
+        region='RU',
+        verbose_name='Телефон',
+        db_index=True
+    )
+    firstname = models.CharField(
+        max_length=200,
+        verbose_name='Имя'
+    )
+    lastname = models.CharField(
+        max_length=200,
+        verbose_name='Фамилия'
+    )
+    address = models.CharField(
+        max_length=200,
+        verbose_name='Адрес доставки'
+    )
+
+    class Meta:
+        verbose_name = 'Заказ'
+        verbose_name_plural = 'Заказы'
+
+
+class OrderItem(models.Model):
+    order = models.ForeignKey(
+        Order, 
+        on_delete=models.CASCADE, 
+        related_name='items', 
+        verbose_name='Заказ'
+    )
+    product = models.ForeignKey(
+        Product,
+        on_delete=models.PROTECT,
+        verbose_name='продукт',
+        related_name='order_items'
+    )
+    quantity = models.PositiveIntegerField(
+        validators=[MinValueValidator(1)],
+        verbose_name='Количество единиц в заказе'
+    )
+
+    class Meta:
+        verbose_name = 'позиция заказа'
+        verbose_name_plural = 'позиции заказов'
+
