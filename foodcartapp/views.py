@@ -1,5 +1,7 @@
 from django.http import JsonResponse
+from rest_framework.response import Response
 from django.templatetags.static import static
+from rest_framework.decorators import api_view
 import json
 
 
@@ -29,7 +31,7 @@ def banners_list_api(request):
         'indent': 4,
     })
 
-
+@api_view(['GET'])
 def product_list_api(request):
     products = Product.objects.select_related('category').available()
 
@@ -52,17 +54,12 @@ def product_list_api(request):
             }
         }
         dumped_products.append(dumped_product)
-    return JsonResponse(dumped_products, safe=False, json_dumps_params={
-        'ensure_ascii': False,
-        'indent': 4,
-    })
+    return Response(dumped_products)
 
 
+@api_view(['POST'])
 def register_order(request):
-    try:
-        order_data = json.loads(request.body)
-    except ValueError:
-        return JsonResponse({'error': 'bla, bla, bla'})
+    order_data = request.data
     firstname = order_data['firstname']
     lastname = order_data['lastname']
     phone = order_data['phonenumber']
@@ -83,4 +80,4 @@ def register_order(request):
             order=order,
             product=product_obj,
             quantity=quantity)
-    return JsonResponse({})
+    return Response({})
