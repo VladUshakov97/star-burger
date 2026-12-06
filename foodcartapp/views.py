@@ -64,6 +64,15 @@ def register_order(request):
     lastname = order_data['lastname']
     phone = order_data['phonenumber']
     address = order_data['address']
+    if 'products' not in order_data:
+        return Response({'products': 'Обязательное поле.'}, status=400)
+    products = order_data['products']
+    if products is None:
+        return Response({'products': 'Это поле не может быть пустым.'}, status=400)
+    if not isinstance(products, list):
+        return Response({'products': 'Ожидался list со значениями, но был получен "str".'}, status=400)
+    if len(products) == 0:
+        return Response({'products': 'Этот список не может быть пустым.'}, status=400)
     order = Order.objects.create(
         firstname=firstname,
         lastname=lastname,
@@ -71,12 +80,11 @@ def register_order(request):
         address=address,
     )
     
-    products = order_data['products']
     for product in products:
         product_id = product['product']
         quantity = product['quantity']
         product_obj = Product.objects.get(id=product_id)
-        order_obj = OrderItem.objects.create(
+        OrderItem.objects.create(
             order=order,
             product=product_obj,
             quantity=quantity)
