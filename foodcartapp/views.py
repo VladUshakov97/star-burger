@@ -70,11 +70,12 @@ class OrderItemSerializer(Serializer):
     product = PrimaryKeyRelatedField(queryset=Product.objects.all())
 
 class OrderSerializer(Serializer):
+    id = IntegerField(read_only=True)
     firstname = CharField()
     lastname = CharField()
     address = CharField()
-    phonenumber = PhoneNumberField()
-    products = OrderItemSerializer(many=True, allow_empty=False)
+    phonenumber = PhoneNumberField(source='phone')
+    products = OrderItemSerializer(many=True, allow_empty=False, write_only=True)
 
 @api_view(['POST'])
 def register_order(request):
@@ -82,10 +83,10 @@ def register_order(request):
     serializer = OrderSerializer(data=order_data)
     serializer.is_valid(raise_exception=True)
     validated_data = serializer.validated_data
-
+    
     firstname = validated_data['firstname']
     lastname = validated_data['lastname']
-    phone = validated_data['phonenumber']
+    phone = validated_data['phone']
     address = validated_data['address']
     order = Order.objects.create(
         firstname=firstname,
@@ -101,4 +102,5 @@ def register_order(request):
             order=order,
             product=product_obj,
             quantity=quantity)
-    return Response({})
+    response_serializer = OrderSerializer(instance=order)
+    return Response(response_serializer.data)
