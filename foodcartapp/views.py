@@ -101,6 +101,7 @@ def register_order(request):
         OrderItem.objects.create(
             order=order,
             product=product_obj,
-            quantity=quantity)
+            quantity=quantity,
+            price=product_obj.price)
     response_serializer = OrderSerializer(instance=order)
     return Response(response_serializer.data)

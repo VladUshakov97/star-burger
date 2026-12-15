@@ -126,7 +126,7 @@ class RestaurantMenuItem(models.Model):
 
 class OrderQuerySet(models.QuerySet):
     def with_total_price(self):
-        price = F('items__product__price') * F('items__quantity')
+        price = F('items__price') * F('items__quantity')
         sum_price = Sum(price)
         orders = self.annotate(total_price=sum_price)
         return orders
@@ -177,6 +177,13 @@ class OrderItem(models.Model):
     quantity = models.PositiveIntegerField(
         validators=[MinValueValidator(1)],
         verbose_name='Количество единиц в заказе'
+    )
+
+    price = models.DecimalField(
+        'цена',
+        max_digits=8,
+        decimal_places=2,
+        validators=[MinValueValidator(0)],
     )
 
     class Meta:
