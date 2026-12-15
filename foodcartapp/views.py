@@ -1,4 +1,5 @@
 from django.http import JsonResponse
+from django.db import transaction
 from rest_framework.response import Response
 from django.templatetags.static import static
 from rest_framework.decorators import api_view
@@ -88,20 +89,21 @@ def register_order(request):
     lastname = validated_data['lastname']
     phone = validated_data['phone']
     address = validated_data['address']
-    order = Order.objects.create(
-        firstname=firstname,
-        lastname=lastname,
-        phone=phone,
-        address=address,
-    )
-    
-    for product in validated_data['products']:
-        quantity = product['quantity']
-        product_obj = product['product']
-        OrderItem.objects.create(
-            order=order,
-            product=product_obj,
-            quantity=quantity,
-            price=product_obj.price)
+    with transaction.atomic():
+        order = Order.objects.create(
+            firstname=firstname,
+            lastname=lastname,
+            phone=phone,
+            address=address,
+        )
+        
+        for product in validated_data['products']:
+            quantity = product['quantity']
+            product_obj = product['product']
+            OrderItem.objects.create(
+                order=order,
+                product=product_obj,
+                quantity=quantity,
+                price=product_obj.price)
     response_serializer = OrderSerializer(instance=order)
     return Response(response_serializer.data)
