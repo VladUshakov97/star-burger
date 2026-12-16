@@ -1,7 +1,8 @@
 from django.contrib import admin
-from django.shortcuts import reverse
+from django.shortcuts import reverse, redirect
 from django.templatetags.static import static
 from django.utils.html import format_html
+from django.utils.http import url_has_allowed_host_and_scheme
 
 from .models import Product
 from .models import ProductCategory
@@ -117,3 +118,12 @@ class OrderItemInline(admin.TabularInline):
 class OrderAdmin(admin.ModelAdmin):
     inlines = [OrderItemInline]
     list_display = ['id', 'firstname', 'lastname', 'phone']
+    def response_change(self, request, obj):
+        manager_link = request.GET.get('next')
+        allowed_hosts = request.get_host()
+        require_https = request.is_secure()
+        secure_link = url_has_allowed_host_and_scheme(manager_link, allowed_hosts, require_https)
+        if secure_link:
+            return redirect(manager_link)
+
+        return super().response_change(request, obj)
