@@ -133,6 +133,18 @@ class OrderQuerySet(models.QuerySet):
 
 
 class Order(models.Model):
+    STATUS_CHOICES = [
+        ('accepted', 'Заказ принят'),
+        ('cooking', 'Заказ готовится'),
+        ('courier', 'Заказ передан курьеру'),
+        ('delivered', 'Заказ доставлен'),
+    ]
+
+    status = models.CharField(max_length=20, 
+        choices=STATUS_CHOICES, 
+        default='accepted',
+        db_index=True)
+
     phone = PhoneNumberField(
         region='RU',
         verbose_name='Телефон',
