@@ -158,6 +158,10 @@ class Order(models.Model):
         max_length=200,
         verbose_name='Фамилия'
     )
+    comment = models.TextField(
+        verbose_name='Комментарий',
+        blank=True
+    )
     address = models.CharField(
         max_length=200,
         verbose_name='Адрес доставки'
