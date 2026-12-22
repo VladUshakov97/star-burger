@@ -134,6 +134,18 @@ class OrderQuerySet(models.QuerySet):
 
 
 class Order(models.Model):
+    PAYMENT_CHOICES = [
+        ('cash', 'Наличностью'),
+        ('card', 'Электронно'),
+        ('unknow', 'Способ оплаты не указан')
+    ]
+
+    payment = models.CharField(
+        max_length=20,
+        choices=PAYMENT_CHOICES,
+        default='unknow',
+        db_index=True)
+
     STATUS_CHOICES = [
         ('accepted', 'Заказ принят'),
         ('cooking', 'Заказ готовится'),
@@ -141,7 +153,8 @@ class Order(models.Model):
         ('delivered', 'Заказ доставлен'),
     ]
 
-    status = models.CharField(max_length=20, 
+    status = models.CharField(
+        max_length=20, 
         choices=STATUS_CHOICES, 
         default='accepted',
         db_index=True
