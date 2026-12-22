@@ -2,6 +2,7 @@ from django.db import models
 from django.core.validators import MinValueValidator
 from django.db.models import F, Sum
 from phonenumber_field.modelfields import PhoneNumberField
+from django.utils import timezone
 
 
 class Restaurant(models.Model):
@@ -143,8 +144,25 @@ class Order(models.Model):
     status = models.CharField(max_length=20, 
         choices=STATUS_CHOICES, 
         default='accepted',
-        db_index=True)
-
+        db_index=True
+    )
+    order_time = models.DateTimeField(
+        verbose_name='Время заказа',
+        default=timezone.now,
+        db_index=True
+    )
+    manager_call_time = models.DateTimeField(
+        verbose_name='Время звонока менеджера',
+        db_index=True,
+        blank=True,
+        null=True
+    )
+    delivery_time = models.DateTimeField(
+        verbose_name='Время доставки',
+        db_index=True,
+        blank=True,
+        null=True
+    )
     phone = PhoneNumberField(
         region='RU',
         verbose_name='Телефон',
