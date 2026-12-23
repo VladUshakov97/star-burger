@@ -197,6 +197,14 @@ class Order(models.Model):
         max_length=200,
         verbose_name='Адрес доставки'
     )
+    restaurant = models.ForeignKey(
+        Restaurant,
+        on_delete=models.SET_NULL,
+        verbose_name='Ресторан',
+        related_name='orders',
+        blank=True,
+        null=True
+    )
 
     def __str__(self):
         return f'{self.firstname} {self.lastname} {self.phone}'

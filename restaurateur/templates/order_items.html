@@ -20,6 +20,7 @@
       <th>Клиент</th>
       <th>Телефон</th>
       <th>Адрес доставки</th>
+      <th>Рестораны</th>
       <th>Коментарий</th>
       <th>Ссылка на админку</th>
     </tr>
@@ -33,6 +34,20 @@
         <td>{{ item.firstname }} {{ item.lastname }}</td>
         <td>{{ item.phone }}</td>
         <td>{{ item.address }}</td>
+        <td>
+          {% if item.restaurant %}
+            Готовит {{ item.restaurant.name }}
+          {% else %}
+            <details>
+              <summary>Могут приготовить</summary>
+              {% for restaurant in item.suitable_restaurants %}
+                <div>{{ restaurant.name }}</div>
+              {% empty %}
+                Нет подходящих ресторанов
+              {% endfor %}
+            </details>
+          {% endif %}
+        </td>
         <td>{{ item.comment }}</td>
         <td>
           <a href="{% url 'admin:foodcartapp_order_change' object_id=item.id %}?next={{ request.path|urlencode }}">Редактировать</a>

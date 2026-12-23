@@ -8,7 +8,7 @@ from django.contrib.auth import authenticate, login
 from django.contrib.auth import views as auth_views
 
 
-from foodcartapp.models import Product, Restaurant, Order
+from foodcartapp.models import Product, Restaurant, Order, RestaurantMenuItem
 
 
 class Login(forms.Form):
@@ -93,7 +93,37 @@ def view_restaurants(request):
 @user_passes_test(is_manager, login_url='restaurateur:login')
 def view_orders(request):
     orders = Order.objects.with_total_price(
-        ).exclude(status='delivered')
+        ).exclude(status='delivered'
+        ).prefetch_related('items'
+        ).select_related('restaurant')
+    restaurants_product = RestaurantMenuItem.objects.filter(
+        availability=True
+        ).select_related('restaurant')
+
+    restaurants = {}
+
+    for menu_item in restaurants_product:
+        if menu_item.product_id not in restaurants:
+            restaurants[menu_item.product_id] = []
+        restaurants[menu_item.product_id].append(menu_item.restaurant)
+    
+    for order in orders:
+        order_lists = []
+        suitable_restaurants = []
+        
+        for item in order.items.all():
+            product_id = item.product_id
+            available_restaurants = restaurants.get(product_id, [])
+            order_lists.append(available_restaurants)
+        
+        if order_lists:
+            for restaurant in order_lists[0]:
+                for order_list in order_lists:
+                    if restaurant not in order_list:
+                        break
+                else:
+                    suitable_restaurants.append(restaurant)
+        order.suitable_restaurants = suitable_restaurants
     return render(request, template_name='order_items.html', context={'orders': orders
         # TODO заглушка для нереализованного функционала
     })
