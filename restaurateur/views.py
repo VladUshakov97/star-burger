@@ -12,7 +12,7 @@ from django.contrib.auth import views as auth_views
 
 
 from foodcartapp.models import Product, Restaurant, Order, RestaurantMenuItem
-
+from geocoding.models import Place
 
 class Login(forms.Form):
     username = forms.CharField(
@@ -97,7 +97,12 @@ def get_coordinates(address, coordinates):
         coordinates[address] = fetch_coordinates(
             settings.GEO_APIKEY_YANDEX, address
         )
+        if coordinates[address]:
+            latitude, longitude = coordinates[address]
+            Place.objects.create(latitude=latitude, longitude=longitude, address=address)
     return coordinates[address]
+
+
 
 @user_passes_test(is_manager, login_url='restaurateur:login')
 def view_orders(request):
@@ -118,6 +123,10 @@ def view_orders(request):
         restaurants[menu_item.product_id].append(menu_item.restaurant)
     
     coordinates = {}
+
+    places = Place.objects.all()
+    for place in places:
+        coordinates[place.address] = place.latitude, place.longitude
 
     for order in orders:
         restaurant_distance = {}
