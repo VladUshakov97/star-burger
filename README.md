@@ -54,9 +54,16 @@ python -m venv venv
 pip install -r requirements.txt
 ```
 
-Определите переменную окружения `SECRET_KEY`. Создать файл `.env` в каталоге `star_burger/` и положите туда такой код:
+Определите переменные окружения `SECRET_KEY`, `GEO_APIKEY_YANDEX`. Создать файл `.env` в каталоге `star_burger/` и положите туда такой код:
+
+`GEO_APIKEY_YANDEX` - ключ API Геокодера Яндекса.
+Используется для получения координат ресторанов и
+адреса доставки, чтобы расчитывать расстояние между ними.
+
+[Получить API-ключ](https://developer.tech.yandex.ru/)
 ```sh
 SECRET_KEY=django-insecure-0if40nf4nf93n4
+GEO_APIKEY_YANDEX='ВАШ КЛЮЧ ГЕОКОДЕРА'
 ```
 
 Создайте файл базы данных SQLite и отмигрируйте её следующей командой:
