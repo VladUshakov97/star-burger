@@ -40,10 +40,14 @@
           {% else %}
             <details>
               <summary>Могут приготовить</summary>
-              {% for restaurant in item.suitable_restaurants %}
-                <div>{{ restaurant.name }}</div>
+              {% for restaurant, distance in item.sorted_restaurants %}
+                <div>{{ restaurant.name }} {{ distance|floatformat:3 }} km.</div>
               {% empty %}
-                Нет подходящих ресторанов
+                {% if item.suitable_restaurants %}
+                  Ошибка определения координат
+                {% else %}
+                  Нет подходящих ресторанов
+                {% endif %}
               {% endfor %}
             </details>
           {% endif %}
