@@ -2,7 +2,6 @@ from django import forms
 from django.shortcuts import redirect, render
 from django.views import View
 from django.urls import reverse_lazy
-from django.conf import settings
 from geocoding.coordinators import get_coordinates
 from django.contrib.auth.decorators import user_passes_test
 from geopy.distance import geodesic
@@ -100,13 +99,16 @@ def view_restaurants(request):
     })
 
 
-@user_passes_test(is_manager, login_url='restaurateur:login')
-def view_orders(request):
-    orders = Order.objects.with_total_price(
-    ).exclude(status='delivered'
-              ).prefetch_related('items'
-                                 ).select_related('restaurant')
+def load_saved_coordinates():
+    coordinates = {}
 
+    places = Place.objects.all()
+    for place in places:
+        coordinates[place.address] = place.latitude, place.longitude
+    return coordinates
+
+
+def load_restaurants_by_product():
     restaurants_product = RestaurantMenuItem.objects.filter(
         availability=True
     ).select_related('restaurant')
@@ -117,46 +119,68 @@ def view_orders(request):
         if menu_item.product_id not in restaurants:
             restaurants[menu_item.product_id] = []
         restaurants[menu_item.product_id].append(menu_item.restaurant)
+    return restaurants
 
-    coordinates = {}
 
-    places = Place.objects.all()
-    for place in places:
-        coordinates[place.address] = place.latitude, place.longitude
+def get_suitable_restaurants(order, restaurants):
+    order_lists = []
+    suitable_restaurants = []
+
+    for item in order.items.all():
+        product_id = item.product_id
+        available_restaurants = restaurants.get(product_id, [])
+        order_lists.append(available_restaurants)
+
+    if order_lists:
+        for restaurant in order_lists[0]:
+            for order_list in order_lists:
+                if restaurant not in order_list:
+                    break
+            else:
+                suitable_restaurants.append(restaurant)
+    return suitable_restaurants
+
+
+def get_restaurant_distance(order, coordinates):
+    restaurant_distance = {}
+    order_address = order.address
+    order_coordinates = get_coordinates(order_address, coordinates)
+
+    if order_coordinates:
+        for restaurant in order.suitable_restaurants:
+            restaurant_address = restaurant.address
+            restaurant_coordinates = get_coordinates(
+                restaurant_address, coordinates)
+
+            if restaurant_coordinates:
+                distance = geodesic(
+                    order_coordinates, restaurant_coordinates).km
+                restaurant_distance[restaurant] = distance
+    return restaurant_distance
+
+
+@user_passes_test(is_manager, login_url='restaurateur:login')
+def view_orders(request):
+    orders = Order.objects.with_total_price(
+    ).exclude(status='delivered'
+              ).prefetch_related('items'
+                                 ).select_related('restaurant')
+
+    restaurants = load_restaurants_by_product()
+    coordinates = load_saved_coordinates()
 
     for order in orders:
         restaurant_distance = {}
-        order_lists = []
-        suitable_restaurants = []
 
-        for item in order.items.all():
-            product_id = item.product_id
-            available_restaurants = restaurants.get(product_id, [])
-            order_lists.append(available_restaurants)
-
-        if order_lists:
-            for restaurant in order_lists[0]:
-                for order_list in order_lists:
-                    if restaurant not in order_list:
-                        break
-                else:
-                    suitable_restaurants.append(restaurant)
-        order.suitable_restaurants = suitable_restaurants
+        order.suitable_restaurants = get_suitable_restaurants(
+            order, restaurants
+        )
 
         if order.suitable_restaurants and not order.restaurant:
-            order_address = order.address
-            order_coordinates = get_coordinates(order_address, coordinates)
+            restaurant_distance = get_restaurant_distance(
+                order, coordinates
+            )
 
-            if order_coordinates:
-                for restaurant in order.suitable_restaurants:
-                    restaurant_address = restaurant.address
-                    restaurant_coordinates = get_coordinates(
-                        restaurant_address, coordinates)
-
-                    if restaurant_coordinates:
-                        distance = geodesic(
-                            order_coordinates, restaurant_coordinates).km
-                        restaurant_distance[restaurant] = distance
         sorted_restaurants = sorted(
             restaurant_distance.items(), key=lambda item: item[1])
         order.sorted_restaurants = sorted_restaurants
