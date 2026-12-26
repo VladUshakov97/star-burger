@@ -37,6 +37,8 @@
         <td>
           {% if item.restaurant %}
             Готовит {{ item.restaurant.name }}
+          {% elif item.address_not_found %}
+            Адрес не найден
           {% else %}
             <details>
               <summary>Могут приготовить</summary>

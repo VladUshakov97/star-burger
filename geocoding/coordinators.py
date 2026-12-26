@@ -17,7 +17,7 @@ def fetch_coordinates(apikey, address):
         return None
 
     if not found_places:
-        return None
+        return ()
 
     most_relevant = found_places[0]
     lon, lat = most_relevant['GeoObject']['Point']['pos'].split(" ")

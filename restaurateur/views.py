@@ -145,6 +145,7 @@ def get_restaurant_distance(order, coordinates):
     restaurant_distance = {}
     order_address = order.address
     order_coordinates = get_coordinates(order_address, coordinates)
+    order.address_not_found = order_coordinates == ()
 
     if order_coordinates:
         for restaurant in order.suitable_restaurants:
@@ -176,7 +177,7 @@ def view_orders(request):
             order, restaurants
         )
 
-        if order.suitable_restaurants and not order.restaurant:
+        if not order.restaurant:
             restaurant_distance = get_restaurant_distance(
                 order, coordinates
             )
