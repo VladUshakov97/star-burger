@@ -147,7 +147,7 @@ class Order(models.Model):
         db_index=True)
 
     STATUS_CHOICES = [
-        ('accepted', 'Заказ принят'),
+        ('unprocessed', 'Заказ необработан'),
         ('cooking', 'Заказ готовится'),
         ('courier', 'Заказ передан курьеру'),
         ('delivered', 'Заказ доставлен'),
@@ -156,7 +156,7 @@ class Order(models.Model):
     status = models.CharField(
         max_length=20, 
         choices=STATUS_CHOICES, 
-        default='accepted',
+        default='unprocessed',
         db_index=True
     )
     order_time = models.DateTimeField(
