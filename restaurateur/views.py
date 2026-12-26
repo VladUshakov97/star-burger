@@ -14,6 +14,7 @@ from django.contrib.auth import views as auth_views
 from foodcartapp.models import Product, Restaurant, Order, RestaurantMenuItem
 from geocoding.models import Place
 
+
 class Login(forms.Form):
     username = forms.CharField(
         label='Логин', max_length=75, required=True,
@@ -73,15 +74,21 @@ def view_products(request):
 
     products_with_restaurant_availability = []
     for product in products:
-        availability = {item.restaurant_id: item.availability for item in product.menu_items.all()}
-        ordered_availability = [availability.get(restaurant.id, False) for restaurant in restaurants]
+        availability = {
+            item.restaurant_id: item.availability
+            for item in product.menu_items.all()
+        }
+        ordered_availability = [availability.get(
+            restaurant.id, False) for restaurant in restaurants]
 
         products_with_restaurant_availability.append(
             (product, ordered_availability)
         )
 
     return render(request, template_name="products_list.html", context={
-        'products_with_restaurant_availability': products_with_restaurant_availability,
+        'products_with_restaurant_availability': (
+            products_with_restaurant_availability
+        ),
         'restaurants': restaurants,
     })
 
@@ -92,6 +99,7 @@ def view_restaurants(request):
         'restaurants': Restaurant.objects.all(),
     })
 
+
 def get_coordinates(address, coordinates):
     if address not in coordinates:
         coordinates[address] = fetch_coordinates(
@@ -99,21 +107,21 @@ def get_coordinates(address, coordinates):
         )
         if coordinates[address]:
             latitude, longitude = coordinates[address]
-            Place.objects.create(latitude=latitude, longitude=longitude, address=address)
+            Place.objects.create(
+                latitude=latitude, longitude=longitude, address=address)
     return coordinates[address]
-
 
 
 @user_passes_test(is_manager, login_url='restaurateur:login')
 def view_orders(request):
     orders = Order.objects.with_total_price(
-        ).exclude(status='delivered'
-        ).prefetch_related('items'
-        ).select_related('restaurant')
+    ).exclude(status='delivered'
+              ).prefetch_related('items'
+                                 ).select_related('restaurant')
 
     restaurants_product = RestaurantMenuItem.objects.filter(
         availability=True
-        ).select_related('restaurant')
+    ).select_related('restaurant')
 
     restaurants = {}
 
@@ -121,7 +129,7 @@ def view_orders(request):
         if menu_item.product_id not in restaurants:
             restaurants[menu_item.product_id] = []
         restaurants[menu_item.product_id].append(menu_item.restaurant)
-    
+
     coordinates = {}
 
     places = Place.objects.all()
@@ -132,12 +140,12 @@ def view_orders(request):
         restaurant_distance = {}
         order_lists = []
         suitable_restaurants = []
-        
+
         for item in order.items.all():
             product_id = item.product_id
             available_restaurants = restaurants.get(product_id, [])
             order_lists.append(available_restaurants)
-        
+
         if order_lists:
             for restaurant in order_lists[0]:
                 for order_list in order_lists:
@@ -146,7 +154,7 @@ def view_orders(request):
                 else:
                     suitable_restaurants.append(restaurant)
         order.suitable_restaurants = suitable_restaurants
-        
+
         if order.suitable_restaurants and not order.restaurant:
             order_address = order.address
             order_coordinates = get_coordinates(order_address, coordinates)
@@ -154,12 +162,18 @@ def view_orders(request):
             if order_coordinates:
                 for restaurant in order.suitable_restaurants:
                     restaurant_address = restaurant.address
-                    restaurant_coordinates = get_coordinates(restaurant_address, coordinates)
+                    restaurant_coordinates = get_coordinates(
+                        restaurant_address, coordinates)
 
                     if restaurant_coordinates:
-                        distance = geodesic(order_coordinates, restaurant_coordinates).km
-                        restaurant_distance[restaurant] = distance 
-        sorted_restaurants = sorted(restaurant_distance.items(), key=lambda item: item[1])
+                        distance = geodesic(
+                            order_coordinates, restaurant_coordinates).km
+                        restaurant_distance[restaurant] = distance
+        sorted_restaurants = sorted(
+            restaurant_distance.items(), key=lambda item: item[1])
         order.sorted_restaurants = sorted_restaurants
-    return render(request, template_name='order_items.html', context={'orders': orders
-    })
+    return render(
+        request,
+        template_name='order_items.html',
+        context={'orders': orders}
+    )
