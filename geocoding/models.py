@@ -7,10 +7,14 @@ class Place(models.Model):
 		max_length=200, unique=True
 	)
 	latitude = models.FloatField(
-		verbose_name='Широта'
+		verbose_name='Широта',
+		blank=True,
+		null=True
 	)
 	longitude = models.FloatField(
-		verbose_name='Долгота'
+		verbose_name='Долгота',
+		blank=True,
+		null=True
 	)
 	fetched_at = models.DateTimeField(
 		default=timezone.now
