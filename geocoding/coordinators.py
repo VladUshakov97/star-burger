@@ -1,4 +1,6 @@
 import requests
+from django.conf import settings
+from .models import Place
 
 
 def fetch_coordinates(apikey, address):
@@ -21,3 +23,14 @@ def fetch_coordinates(apikey, address):
     lon, lat = most_relevant['GeoObject']['Point']['pos'].split(" ")
     return lat, lon
 
+
+def get_coordinates(address, coordinates):
+    if address not in coordinates:
+        coordinates[address] = fetch_coordinates(
+            settings.GEO_APIKEY_YANDEX, address
+        )
+        if coordinates[address]:
+            latitude, longitude = coordinates[address]
+            Place.objects.create(
+                latitude=latitude, longitude=longitude, address=address)
+    return coordinates[address]

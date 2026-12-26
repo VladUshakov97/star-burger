@@ -3,7 +3,7 @@ from django.shortcuts import redirect, render
 from django.views import View
 from django.urls import reverse_lazy
 from django.conf import settings
-from geocoding.coordinators import fetch_coordinates
+from geocoding.coordinators import get_coordinates
 from django.contrib.auth.decorators import user_passes_test
 from geopy.distance import geodesic
 
@@ -98,18 +98,6 @@ def view_restaurants(request):
     return render(request, template_name="restaurants_list.html", context={
         'restaurants': Restaurant.objects.all(),
     })
-
-
-def get_coordinates(address, coordinates):
-    if address not in coordinates:
-        coordinates[address] = fetch_coordinates(
-            settings.GEO_APIKEY_YANDEX, address
-        )
-        if coordinates[address]:
-            latitude, longitude = coordinates[address]
-            Place.objects.create(
-                latitude=latitude, longitude=longitude, address=address)
-    return coordinates[address]
 
 
 @user_passes_test(is_manager, login_url='restaurateur:login')
