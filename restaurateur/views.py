@@ -3,7 +3,7 @@ from django.shortcuts import redirect, render
 from django.views import View
 from django.urls import reverse_lazy
 from django.conf import settings
-from coordinators import fetch_coordinates
+from geocoding.coordinators import fetch_coordinates
 from django.contrib.auth.decorators import user_passes_test
 from geopy.distance import geodesic
 
