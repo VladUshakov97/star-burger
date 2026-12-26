@@ -4,15 +4,13 @@ from rest_framework.response import Response
 from django.templatetags.static import static
 from rest_framework.decorators import api_view
 from rest_framework.serializers import (
-    Serializer, 
-    CharField, 
-    IntegerField, 
+    Serializer,
+    CharField,
+    IntegerField,
     PrimaryKeyRelatedField
 )
 from phonenumber_field.serializerfields import PhoneNumberField
 from rest_framework.serializers import ModelSerializer
-import phonenumbers
-import json
 
 
 from .models import Product, Order, OrderItem
@@ -41,6 +39,7 @@ def banners_list_api(request):
         'indent': 4,
     })
 
+
 @api_view(['GET'])
 def product_list_api(request):
     products = Product.objects.select_related('category').available()
@@ -66,17 +65,23 @@ def product_list_api(request):
         dumped_products.append(dumped_product)
     return Response(dumped_products)
 
-class OrderItemSerializer(Serializer):
-    quantity = IntegerField(min_value=1)
-    product = PrimaryKeyRelatedField(queryset=Product.objects.all())
 
-class OrderSerializer(Serializer):
-    id = IntegerField(read_only=True)
-    firstname = CharField()
-    lastname = CharField()
-    address = CharField()
+class OrderItemSerializer(ModelSerializer):
+    class Meta:
+        model = OrderItem
+        fields = ['quantity', 'product']
+
+
+class OrderSerializer(ModelSerializer):
     phonenumber = PhoneNumberField(source='phone')
-    products = OrderItemSerializer(many=True, allow_empty=False, write_only=True)
+    products = OrderItemSerializer(
+        many=True, allow_empty=False, write_only=True)
+    
+    class Meta:
+        model = Order
+        fields = ['id', 'firstname', 'lastname', 'address', 'phonenumber', 'products']
+    
+
 
 @api_view(['POST'])
 def register_order(request):
@@ -84,7 +89,7 @@ def register_order(request):
     serializer = OrderSerializer(data=order_data)
     serializer.is_valid(raise_exception=True)
     validated_data = serializer.validated_data
-    
+
     firstname = validated_data['firstname']
     lastname = validated_data['lastname']
     phone = validated_data['phone']
@@ -96,7 +101,7 @@ def register_order(request):
             phone=phone,
             address=address,
         )
-        
+
         for product in validated_data['products']:
             quantity = product['quantity']
             product_obj = product['product']
